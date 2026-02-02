@@ -1,1 +1,438 @@
+import React, { useState, useEffect } from 'react';
+import { ClipboardList, AlertCircle, CheckCircle2, XCircle, Info, Activity, Maximize, Minimize } from 'lucide-react';
 
+const ICD10_DATA = {
+  autism: {
+    title: "F84.0 Barneautisme",
+    sections: [
+      {
+        id: 'A',
+        title: 'A. Udvikling (Før 3 år)',
+        description: 'Tilstedeværelse af unormal eller forringet udvikling inden det fyldte 3. år inden for mindst ét af følgende områder:',
+        required: 1,
+        items: [
+          { id: 'a1', text: '1. Receptivt eller ekspressivt sprog' },
+          { id: 'a2', text: '2. Selektiv social tilknytning eller reciprok social interaktion' },
+          { id: 'a3', text: '3. Funktionel leg eller symbolleg' }
+        ]
+      },
+      {
+        id: 'B',
+        title: 'B. Socialt samspil',
+        description: 'Kvalitative afvigelser i det gensidige sociale samspil (Mindst 2 skal være opfyldt).',
+        required: 2,
+        items: [
+          { id: 'b1', text: '1. Markeret manglende evne til at bruge øjenkontakt, mimik, kropsholdning og gestus i det sociale samspil' },
+          { id: 'b2', text: '2. Manglende evne til at etablere forbindelser til jævnaldrende (som involverer gensidige interesser, aktiviteter og følelser)' },
+          { id: 'b3', text: '3. Manglende socio-emotionel gensidighed (nedsat/afvigende respons på andres følelser; eller manglende modulation af adfærd efter social kontekst)' },
+          { id: 'b4', text: '4. Manglende evne til spontant at dele glæde, interesser eller aktiviteter med andre' }
+        ]
+      },
+      {
+        id: 'C',
+        title: 'C. Kommunikation',
+        description: 'Kvalitative afvigelser i kommunikationen (Mindst 1 skal være opfyldt).',
+        required: 1,
+        items: [
+          { id: 'c1', text: '1. Forsinket eller manglende udvikling af talesprog (uden forsøg på kompensation ved gestik/mimik)' },
+          { id: 'c2', text: '2. Relativ mangel på evne til at indlede eller vedligeholde samtale (hvis sproget er til stede), med gensidig respons' },
+          { id: 'c3', text: '3. Stereotypt og gentaget sprogbrug eller idiosynkratisk sprogbrug' },
+          { id: 'c4', text: '4. Mangel på varieret spontan "lader-som-om" leg (fiktionsleg) eller socialt imiterende leg svarende til udviklingstrin' }
+        ]
+      },
+      {
+        id: 'D',
+        title: 'D. Adfærd og interesser',
+        description: 'Begrænsede, repetitive og stereotype adfærdsmønstre, interesser og aktiviteter (Mindst 1 skal være opfyldt).',
+        required: 1,
+        items: [
+          { id: 'd1', text: '1. Omfattende optagethed af én eller flere stereotype og begrænsede interesser (abnorme i indhold eller fokus; eller ved intensitet og snæverhed)' },
+          { id: 'd2', text: '2. Tilsyneladende tvangspræget fastholdelse af specifikke, ikke-funktionelle rutiner eller ritualer' },
+          { id: 'd3', text: '3. Stereotype og gentagne motoriske manerer (fx basken med hænder/fingre eller komplekse bevægelser af hele kroppen)' },
+          { id: 'd4', text: '4. Optagethed af delobjekter eller ikke-funktionelle elementer af legetøj (fx lugt, overflade, lyd/vibration)' }
+        ]
+      },
+      {
+        id: 'E',
+        title: 'E. Udelukkelse',
+        description: 'Det kliniske billede kan ikke bedre tilskrives andre tilstande.',
+        items: [
+          { id: 'e1', text: 'Tilstanden kan ikke bedre tilskrives andre gennemgribende udviklingsforstyrrelser, specifikke udviklingsforstyrrelser af sprogforståelsen med sekundære socio-emotionelle problemer, reaktiv tilknytningsforstyrrelse, mental retardering eller skizofreni.' }
+        ]
+      }
+    ]
+  },
+  adhd: {
+    title: "F90.0 Forstyrrelse af aktivitet og opmærksomhed",
+    sections: [
+      {
+        id: 'G1',
+        title: 'G1. Opmærksomhedsforstyrrelse',
+        description: 'Mindst 6 af følgende symptomer har været til stede i mindst 6 måneder i en grad, der er utilpasset udviklingstrinnet.',
+        required: 6,
+        items: [
+          { id: 'g1_1', text: '1. Kan ofte ikke fæstne opmærksomheden ved detaljer eller laver skødesløse fejl i skolearbejde eller andre aktiviteter' },
+          { id: 'g1_2', text: '2. Har ofte svært ved at fastholde opmærksomheden ved opgaver eller leg' },
+          { id: 'g1_3', text: '3. Synes ofte ikke at høre efter, når der bliver talt til ham/hende' },
+          { id: 'g1_4', text: '4. Følger ofte ikke instruktioner og får ikke gjort skolearbejde, pligter eller arbejdsopgaver færdige (ikke pga. oppositionel adfærd eller manglende forståelse)' },
+          { id: 'g1_5', text: '5. Har ofte svært ved at organisere opgaver og aktiviteter' },
+          { id: 'g1_6', text: '6. Undgår ofte, bryder sig ikke om, eller er modvillig over for opgaver, der kræver vedvarende mental indsats (fx skolearbejde eller lektier)' },
+          { id: 'g1_7', text: '7. Mister ofte ting, der er nødvendige for opgaver eller aktiviteter (fx legetøj, skoleopgaver, blyanter, bøger)' },
+          { id: 'g1_8', text: '8. Lader sig ofte let distrahere af ydre stimuli' },
+          { id: 'g1_9', text: '9. Er ofte glemsom i forbindelse med dagligdags aktiviteter' }
+        ]
+      },
+      {
+        id: 'G2',
+        title: 'G2. Hyperaktivitet',
+        description: 'Mindst 3 af følgende symptomer har været til stede i mindst 6 måneder i en grad, der er utilpasset udviklingstrinnet.',
+        required: 3,
+        items: [
+          { id: 'g2_1', text: '1. Uro i hænder eller fødder eller sidder uroligt på stolen' },
+          { id: 'g2_2', text: '2. Forlader ofte sin plads i klassen eller i andre situationer, hvor det forventes, at man bliver siddende' },
+          { id: 'g2_3', text: '3. Løber ofte omkring eller klatrer i situationer, hvor det er upassende (hos unge/voksne evt. blot en følelse af rastløshed)' },
+          { id: 'g2_4', text: '4. Har ofte svært ved at lege eller deltage i fritidsaktiviteter stille og roligt' },
+          { id: 'g2_5', text: '5. Udviser ofte et vedvarende mønster af overdreven motorisk aktivitet, der ikke præges væsentligt af den sociale sammenhæng eller af krav' }
+        ]
+      },
+      {
+        id: 'G3',
+        title: 'G3. Impulsivitet',
+        description: 'Mindst 1 af følgende symptomer har været til stede i mindst 6 måneder i en grad, der er utilpasset udviklingstrinnet.',
+        required: 1,
+        items: [
+          { id: 'g3_1', text: '1. Buser ofte ud med svaret, før spørgsmålet er færdiggjort' },
+          { id: 'g3_2', text: '2. Har ofte svært ved at vente på, at det bliver hans/hendes tur' },
+          { id: 'g3_3', text: '3. Afbryder eller maser sig ofte på (fx i samtaler eller leg)' },
+          { id: 'g3_4', text: '4. Taler ofte overdrevent meget (uden hensyn til social respons)' }
+        ]
+      },
+      {
+        id: 'G4',
+        title: 'G4. Debuttidspunkt',
+        description: 'Symptomerne skal være til stede før det fyldte 7. år.',
+        items: [
+          { id: 'onset', text: 'Symptomerne (opmærksomhedsforstyrrelse og/eller hyperaktivitet-impulsivitet) var til stede før 7-års alderen.' }
+        ]
+      },
+      {
+        id: 'G5',
+        title: 'G5. Pervasivitet og funktionsniveau',
+        description: 'Krav om udbredelse og påvirkning.',
+        items: [
+          { id: 'pervasive', text: 'Symptomerne optræder i to eller flere situationer (fx både hjemme og i skolen).' },
+          { id: 'impairment', text: 'Der er tydelig klinisk signifikant nedsættelse af den sociale, faglige eller arbejdsmæssige funktion.' }
+        ]
+      },
+      {
+        id: 'G6',
+        title: 'G6. Udelukkelse',
+        description: 'Krav om differentialdiagnostik.',
+        items: [
+          { id: 'exclusion', text: 'Symptomerne optræder ikke udelukkende i løbet af en gennemgribende udviklingsforstyrrelse (autisme), mani, depression eller angstlidelse.' }
+        ]
+      }
+    ]
+  }
+};
+
+const Header = ({ activeTab, setActiveTab, isFullscreen, toggleFullScreen }) => (
+  <header className="bg-slate-900 text-white p-4 shrink-0 shadow-md z-20">
+    <div className="flex justify-between items-start mb-4">
+      <div className="flex items-center gap-3">
+        <Activity className="h-8 w-8 text-blue-400" />
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">ICD-10 Diagnostik</h1>
+          <p className="text-slate-400 text-xs">Støtteværktøj til klinisk vurdering</p>
+        </div>
+      </div>
+      <button 
+        onClick={toggleFullScreen}
+        className="p-2 hover:bg-slate-800 rounded-full transition-colors text-slate-400 hover:text-white"
+        title={isFullscreen ? "Afslut fuldskærm" : "Fuldskærm"}
+      >
+        {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
+      </button>
+    </div>
+    
+    <div className="flex gap-2">
+      <button
+        onClick={() => setActiveTab('autism')}
+        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex-1 text-center ${
+          activeTab === 'autism'
+            ? 'bg-blue-600 text-white shadow-md'
+            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+        }`}
+      >
+        F84.0 Autisme
+      </button>
+      <button
+        onClick={() => setActiveTab('adhd')}
+        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex-1 text-center ${
+          activeTab === 'adhd'
+            ? 'bg-emerald-600 text-white shadow-md'
+            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+        }`}
+      >
+        F90.0 ADHD
+      </button>
+    </div>
+  </header>
+);
+
+const Section = ({ section, checkedItems, toggleItem }) => {
+  const count = section.items.filter(item => checkedItems[item.id]).length;
+  const isFulfilled = section.required ? count >= section.required : false;
+  
+  const isAllChecked = section.items.length > 0 && count === section.items.length;
+  const statusColor = (section.required ? isFulfilled : isAllChecked) 
+    ? "border-l-4 border-l-green-500 bg-green-50/50" 
+    : "border-l-4 border-l-slate-200";
+
+  return (
+    <div className={`p-4 bg-white rounded-lg shadow-sm border border-slate-200 ${statusColor}`}>
+      <div className="flex justify-between items-start mb-3">
+        <div className="pr-2">
+          <h3 className="font-bold text-slate-800 text-base">{section.title}</h3>
+          <p className="text-slate-500 text-xs mt-1">{section.description}</p>
+        </div>
+        {section.required && (
+          <div className={`text-[10px] font-mono px-2 py-1 rounded shrink-0 whitespace-nowrap ${isFulfilled ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
+            {count} / {section.required}
+          </div>
+        )}
+      </div>
+      <div className="space-y-3">
+        {section.items.map(item => (
+          <label key={item.id} className="flex items-start gap-3 cursor-pointer group hover:bg-slate-50/80 p-1 -ml-1 rounded transition-colors">
+            <div className="relative flex items-center mt-0.5">
+              <input
+                type="checkbox"
+                className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-slate-300 bg-white checked:bg-blue-600 checked:border-blue-600 transition-all"
+                checked={!!checkedItems[item.id]}
+                onChange={() => toggleItem(item.id)}
+              />
+              <CheckCircle2 className="absolute h-5 w-5 text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity" size={16} />
+            </div>
+            <span className={`text-sm leading-snug ${checkedItems[item.id] ? 'text-slate-900 font-medium' : 'text-slate-600'}`}>
+              {item.text}
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ResultBox = ({ result, diagnosisTitle }) => {
+  return (
+    <div className={`w-full p-4 rounded-xl shadow-lg border transition-all duration-300 ${
+      result.met 
+        ? 'bg-white border-green-500 shadow-green-900/5' 
+        : 'bg-slate-800 border-slate-700 text-white shadow-slate-900/20'
+    }`}>
+      <div className="flex items-start gap-4">
+        {result.met ? (
+          <CheckCircle2 className="h-8 w-8 text-green-500 shrink-0" />
+        ) : (
+          <div className="relative">
+            <Activity className="h-8 w-8 text-slate-400 shrink-0" />
+            <div className="absolute -bottom-1 -right-1 bg-slate-700 rounded-full p-0.5 text-[10px] font-bold text-slate-300">
+              {Math.round(result.progress)}%
+            </div>
+          </div>
+        )}
+        
+        <div className="flex-1 min-w-0">
+          <h4 className={`font-bold text-base truncate ${result.met ? 'text-green-700' : 'text-white'}`}>
+            {result.met ? 'Kriterier Opfyldt' : 'Kriterier ikke fuldt opfyldt'}
+          </h4>
+          <p className={`text-sm mt-0.5 leading-tight ${result.met ? 'text-green-600' : 'text-slate-300'}`}>
+            {result.details}
+          </p>
+          {!result.met && result.missing.length > 0 && (
+            <div className="mt-2 pt-2 border-t border-slate-600/50">
+              <p className="text-[10px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Mangler:</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {result.missing.map((m, i) => (
+                  <span key={i} className="flex items-center gap-1 text-[11px] text-slate-300">
+                    <XCircle className="h-3 w-3 text-red-400/80" /> {m}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      {result.met && (
+        <div className="mt-2 text-[10px] text-green-600/60 font-medium text-right uppercase tracking-wider">
+           ICD-10: {diagnosisTitle.split(' ')[0]}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('autism');
+  const [checkedItems, setCheckedItems] = useState({});
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleItem = (id) => {
+    setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleFullScreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch((e) => {
+        console.error(`Error attempting to enable full-screen mode: ${e.message} (${e.name})`);
+      });
+      setIsFullscreen(true);
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const calculateAutism = () => {
+    const data = ICD10_DATA.autism;
+    const count = (sectionId) => data.sections.find(s => s.id === sectionId).items.filter(i => checkedItems[i.id]).length;
+    
+    const countA = count('A');
+    const metA = countA >= 1;
+
+    const countB = count('B');
+    const metB = countB >= 2;
+
+    const countC = count('C');
+    const metC = countC >= 1;
+
+    const countD = count('D');
+    const metD = countD >= 1;
+
+    const totalBCD = countB + countC + countD;
+    const metTotal = totalBCD >= 6;
+
+    const metE = count('E') === 1;
+    
+    const met = metA && metB && metC && metD && metTotal && metE;
+
+    let missing = [];
+    if (!metA) missing.push("A. Udvikling < 3 år");
+    if (!metB) missing.push("B. Socialt (min. 2)");
+    if (!metC) missing.push("C. Kommunikation (min. 1)");
+    if (!metD) missing.push("D. Stereotypi (min. 1)");
+    if (totalBCD < 6) missing.push(`Total B+C+D (${totalBCD}/6)`);
+    if (!metE) missing.push("E. Udelukkelse");
+
+    const progress = (
+      (Math.min(countA, 1) + Math.min(countB, 2) + Math.min(countC, 1) + Math.min(countD, 1) + (totalBCD >=6 ? 1 : 0) + (metE ? 1 : 0)) / 6
+    ) * 100;
+
+    return { 
+      met, 
+      details: met ? "Patienten opfylder kriterierne for F84.0 Barneautisme." : "Kriterierne er ikke opfyldt.",
+      missing,
+      progress
+    };
+  };
+
+  const calculateADHD = () => {
+    const data = ICD10_DATA.adhd;
+    const count = (sectionId) => data.sections.find(s => s.id === sectionId).items.filter(i => checkedItems[i.id]).length;
+
+    const countG1 = count('G1');
+    const metG1 = countG1 >= 6;
+
+    const countG2 = count('G2');
+    const metG2 = countG2 >= 3;
+
+    const countG3 = count('G3');
+    const metG3 = countG3 >= 1;
+
+    const metG4 = count('G4') === 1;
+    const metG5 = count('G5') === 2;
+    const metG6 = count('G6') === 1;
+
+    const met = metG1 && metG2 && metG3 && metG4 && metG5 && metG6;
+
+    let missing = [];
+    if (!metG1) missing.push(`G1. Opmærksomhed (${countG1}/6)`);
+    if (!metG2) missing.push(`G2. Hyperaktivitet (${countG2}/3)`);
+    if (!metG3) missing.push(`G3. Impulsivitet (${countG3}/1)`);
+    if (!metG4) missing.push("G4. Debut < 7 år");
+    if (!metG5) missing.push("G5. Pervasivitet");
+    if (!metG6) missing.push("G6. Udelukkelse");
+
+    const progress = (
+      ((metG1?1:0) + (metG2?1:0) + (metG3?1:0) + (metG4?1:0) + (metG5?1:0) + (metG6?1:0)) / 6
+    ) * 100;
+
+    return {
+      met,
+      details: met ? "Patienten opfylder kriterierne for F90.0 ADHD." : "Kriterierne er ikke opfyldt.",
+      missing,
+      progress
+    };
+  };
+
+  const currentData = ICD10_DATA[activeTab];
+  const result = activeTab === 'autism' ? calculateAutism() : calculateADHD();
+
+  return (
+    <div className="flex flex-col h-[100dvh] bg-slate-100 font-sans text-slate-900 overflow-hidden">
+      
+      {/* 1. Fixed Header */}
+      <Header 
+        activeTab={activeTab} 
+        setActiveTab={setActiveTab} 
+        isFullscreen={isFullscreen}
+        toggleFullScreen={toggleFullScreen}
+      />
+
+      {/* 2. Scrollable Content Area */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="max-w-2xl mx-auto p-4 space-y-4">
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-3 rounded text-xs text-blue-900 flex gap-3">
+            <Info className="h-4 w-4 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              Dette værktøj er baseret på ICD-10 forskningskriterier. 
+              Det erstatter ikke en fuld klinisk undersøgelse.
+            </p>
+          </div>
+
+          {currentData.sections.map(section => (
+            <Section 
+              key={section.id} 
+              section={section} 
+              checkedItems={checkedItems} 
+              toggleItem={toggleItem} 
+            />
+          ))}
+          
+          <div className="text-center text-slate-400 text-[10px] pb-4">
+            Baseret på WHO ICD-10 (Dansk versionering) • F84.0 & F90.0
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Fixed Footer Result Area */}
+      <div className="shrink-0 bg-slate-100 border-t border-slate-200 p-4 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <div className="max-w-2xl mx-auto">
+          <ResultBox result={result} diagnosisTitle={currentData.title} />
+        </div>
+      </div>
+      
+    </div>
+  );
+}
